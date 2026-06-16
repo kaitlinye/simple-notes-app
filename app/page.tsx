@@ -1,65 +1,97 @@
-import Image from "next/image";
+"use client"
+import { useState } from "react";
+let nextId = 1;
 
 export default function Home() {
+  const [curNote, setCurNote] = useState(0);
+  const [notes, setNotes] = useState([{id: 0, title: "New Note", content: "", active: true}]);
+
+  function getAvailableIds(ls: typeof notes) {
+    let arr = [];
+    for (var i=0; i<ls.length; i++) {
+      if (ls[i].active) {
+        arr.push(i);
+      }
+    }
+    return arr;
+  }
+  function handleTitleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    let note = {
+      ...notes[curNote],
+      title: e.target.value
+    };
+    setNotes([
+      ...notes.slice(0, curNote),
+      note,
+      ...notes.slice(curNote+1)
+    ]);
+  }
+  function handleContentChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    let note = {
+      ...notes[curNote],
+      content: e.target.value
+    };
+    setNotes([
+      ...notes.slice(0, curNote),
+      note,
+      ...notes.slice(curNote+1)
+    ]);
+  }
+  function addNote() {
+    setNotes([
+      ...notes,
+      {id: nextId++, title: "New Note", content: "", active: true}
+    ]);
+    setCurNote(nextId-1);
+  }
+  function removeNote() {
+    /* only enable note deleting if more than one note */
+    if (getAvailableIds(notes).length > 1) {
+      let note = {
+        ...notes[curNote],
+        active: false
+      };
+      let newNotes = [
+        ...notes.slice(0, curNote),
+        note,
+        ...notes.slice(curNote+1)
+      ];
+      setNotes(newNotes);
+      setCurNote(getAvailableIds(newNotes)[0]);
+    }
+    /* disabled button if only one note left so the conditional probably isn't needed */
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div>
+      <h1>notes</h1>
+      <div className="button-bar">
+        <button className="new-note" onClick={addNote}>+ new note</button>
+      </div>
+      <div className="main">
+        <div className="sidebar">
+          <h3>my notes</h3>
+          {
+            notes.map(note => {
+              if (note.active) {
+                let cls = "note-btn"
+                if (note.id == curNote) {
+                  cls += " active";
+                }
+                return <button onClick={() => {setCurNote(note.id)}} key={note.id} className={cls}>{note.title}</button>;
+              } else {
+                return null;
+              }
+            })
+          }
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="write-notes">
+          <h3>edit notes</h3>
+          <button className="remove-note" onClick={removeNote} disabled={getAvailableIds(notes).length==1}>- remove this note</button>
+          <input type="text" id="edit-title" placeholder="Title" maxLength={50} value={notes[curNote].title} onChange={(e) => handleTitleChange(e)} />
+          <textarea id="edit-description" placeholder="Write notes here..." rows={10} value={notes[curNote].content} onChange={(e) => handleContentChange(e)}/>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
